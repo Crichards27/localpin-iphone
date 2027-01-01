@@ -1,0 +1,48 @@
+name: Xcode device build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Xcode/**'
+      - 'test_xcode_project.py'
+      - '.github/workflows/xcode-device-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  iphoneos:
+    runs-on: xcode-27
+    timeout-minutes: 8
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Verify source and SDK
+        run: |
+          python3 -B -m unittest -v test_xcode_project
+          xcodebuild -version
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.3
+      - name: Build an unsigned physical-device app
+        run: |
+          xcodebuild -project Xcode/LocalPin.xcodeproj -scheme LocalPin \
+            -configuration Debug -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/LocalPin" CODE_SIGNING_ALLOWED=NO build
+      - name: Verify the built app
+        run: |
+          app="$RUNNER_TEMP/LocalPin/Build/Products/Debug-iphoneos/LocalPin.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = local.connor.localpin
+          test "$(/usr/libexec/PlistBuddy -c 'Print DTSDKName' "$app/Info.plist")" = iphoneos27.3
+          test "$(xcrun lipo -archs "$app/LocalPin")" = arm64
+          test -s "$app/Assets.car"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist")" = AppIcon
+          test ! -e "$app/embedded.mobileprovision"
+          signature="$(codesign --display --verbose=4 "$app/LocalPin" 2>&1 || true)"
+          if ! grep -Eq '(not signed at all|Signature=adhoc)' <<< "$signature"; then
+            printf '%s\n' "$signature" >&2
+            exit 1
+          fi
+          echo 'Verified an arm64 LocalPin.app with the iOS 27.3 SDK, app icon, and no development signature.'

@@ -2,6 +2,7 @@
 /Locus-*.ipa
 /LocalPin-*.ipa
 /LocalPin-Windows-Setup.zip
+/LocalPin-Xcode.zip
 
 # Python caches and local provisioning material
 __pycache__/
@@ -14,3 +15,10 @@ rp_pairing_file.plist
 RPPairing*.plist
 *.pairing
 .env
+
+# Personal Xcode state and build outputs
+xcuserdata/
+*.xcuserstate
+DerivedData/
+/Xcode/build/
+.DS_Store
