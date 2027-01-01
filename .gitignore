@@ -1,0 +1,16 @@
+# Packaging inputs and local-only archives
+/Locus-*.ipa
+/LocalPin-*.ipa
+/LocalPin-Windows-Setup.zip
+
+# Python caches and local provisioning material
+__pycache__/
+*.pyc
+*.mobileprovision
+*.mobiledevicepairing
+*.mobiledevicepair
+*.rppairing
+rp_pairing_file.plist
+RPPairing*.plist
+*.pairing
+.env
